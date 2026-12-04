@@ -1,5 +1,12 @@
 # Sistematik Problem Çözme (`sistematik-problem-cozme`)
 
+![Sistematik Problem Çözme Kapak Görseli](gorseller/hero-sistematik-problem-cozme.svg)
+
+[![Doğrulama ve Testler](https://github.com/bahattinyunus/sistematik-problem-cozme/actions/workflows/ci.yml/badge.svg)](https://github.com/bahattinyunus/sistematik-problem-cozme/actions/workflows/ci.yml)
+![Python 3.12+](https://img.shields.io/badge/Python-3.12%2B-3776AB?logo=python&logoColor=white)
+![Sıfır Bağımlılık](https://img.shields.io/badge/Bağımlılık-Sıfır_(Stdlib)-10B981)
+[![Lisans: MIT](https://img.shields.io/badge/Lisans-MIT-F59E0B.svg)](LICENSE)
+
 > *"Bir problemi çözmek için bir saatim olsaydı, 55 dakikasını problemi doğru tanımlamaya, 5 dakikasını ise çözüme ayırırdım."* — **Albert Einstein**
 
 > *"İyi tanımlanmış bir problem, yarı yarıya çözülmüş demektir."* — **Charles Kettering**
@@ -30,6 +37,8 @@ Bu depo; **yazılım mimarisinde, otonom sistemlerde, organizasyon yönetiminde 
 ---
 
 ## 5 Aşamalı Problem Çözme Döngüsü
+
+![5 Aşamalı Problem Çözme Döngüsü](gorseller/5-asamali-dongu.svg)
 
 ```mermaid
 flowchart LR
@@ -70,8 +79,9 @@ sistematik-problem-cozme/
 ├── 01-kok-neden-analizi/       # 5 Whys, Balık Kılçığı (Ishikawa), Hata Ağacı (FTA) ve Blameless Postmortem
 ├── 02-zihinsel-modeller/       # First Principles, Inversion, ToC & Pareto, Usturalar, Fermi ve Önyargılar
 ├── 03-karar-matrisleri/        # Eisenhower, Etki/Efor & RICE, Ağırlıklı Karar Matrisi, FMEA ve Kriz Listesi
-├── 04-vaka-analizleri/         # Gerçekçi dağıtık sistem, otonom robotik ve organizasyonel teslimat vakaları
-├── araclar/                    # Sıfır bağımlılıklı Python CLI (karar, rice, fmea, fermi, sablon, dogrula) ve testler
+├── 04-vaka-analizleri/         # Gerçekçi dağıtık sistem, otonom robotik, teslimat ve güvenlik vakaları
+├── araclar/                    # Sıfır bağımlılıklı Python CLI (karar, rice, fmea, fta, pareto, fermi, sablon, dogrula)
+├── gorseller/                  # README kapak ve süreç döngüsü vektör görselleri (SVG)
 ├── CONTRIBUTING.md             # Katkı kuralları ve kalite standartları
 └── LICENSE                     # MIT Lisansı
 ```
@@ -85,6 +95,7 @@ sistematik-problem-cozme/
   - [Vaka 01: Yüksek Trafikte Dağıtık Sistem Gecikme Krizi](04-vaka-analizleri/vaka-01-dagitik-sistem-gecikme-krizi.md)
   - [Vaka 02: Otonom Mobil Robotta (AMR) Sensör Sapması ve Acil Duruş](04-vaka-analizleri/vaka-02-otonom-sistem-sensor-sapmasi.md)
   - [Vaka 03: Büyüyen Mühendislik Ekibinde Teslimat Darboğazı](04-vaka-analizleri/vaka-03-organizasyonel-teslimat-darbogazi.md)
+  - [Vaka 04: Uyarı Yorgunluğu (Alert Fatigue) ve Güvenlik Olayının Gözden Kaçması](04-vaka-analizleri/vaka-04-guvenlik-ve-erisim-krizi.md)
   - [Yeni Vaka Şablonu](04-vaka-analizleri/vaka-sablonu.md)
 
 ---
@@ -103,13 +114,19 @@ python araclar/spc_cli.py rice araclar/ornekler/rice_ornegi.json
 # 3. FMEA Risk Öncelik Sayısı (RPN) hesapla
 python araclar/spc_cli.py fmea araclar/ornekler/fmea_ornegi.json
 
-# 4. Fermi büyüklük tahmini yap
+# 4. Hata Ağacı (FTA) tepe olay olasılığı ve SPOF tespiti yap
+python araclar/spc_cli.py fta araclar/ornekler/fta_ornegi.json
+
+# 5. Pareto (80/20) kümülatif etki analizi çalıştır
+python araclar/spc_cli.py pareto araclar/ornekler/pareto_ornegi.json
+
+# 6. Fermi büyüklük tahmini yap
 python araclar/spc_cli.py fermi --carpanlar "Kullanici:10000:50000,GunlukIstek:5:20,BoyutKB:2:10"
 
-# 5. Tarih damgalı yeni bir analiz şablonu üret
+# 7. Tarih damgalı yeni bir analiz şablonu üret
 python araclar/spc_cli.py sablon postmortem --baslik "Ödeme API 504 Kesintisi"
 
-# 6. Depo UTF-8 bütünlüğünü, linkleri ve testleri doğrula
+# 8. Depo UTF-8 bütünlüğünü, linkleri ve testleri doğrula
 python araclar/spc_cli.py dogrula
 python -m unittest discover -s araclar/tests -v
 ```

@@ -5,6 +5,8 @@ Komutlar:
     karar   Ağırlıklı karar matrisi hesapla ve hassasiyet kontrolü yap
     rice    RICE önceliklendirme skoru hesapla
     fmea    FMEA (RPN = Şiddet x Olasılık x Tespit) risk analizi yap
+    fta     Hata Ağacı Analizi (FTA) tepe olay olasılığı ve SPOF tespiti yap
+    pareto  Pareto (80/20) kümülatif etki analizi yap
     fermi   Alt-üst sınır geometrik ortalamasıyla Fermi tahmini üret
     sablon  5 Neden, Postmortem, Vaka veya Pre-Mortem Markdown şablonu üret
     dogrula Depodaki UTF-8 kodlamasını, zorunlu dosyaları ve Markdown linklerini doğrula
@@ -30,6 +32,7 @@ ZORUNLU_DIZINLER = (
     "03-karar-matrisleri",
     "04-vaka-analizleri",
     "araclar",
+    "gorseller",
 )
 
 ZORUNLU_DOSYALAR = ("README.md", "LICENSE")
@@ -349,6 +352,207 @@ def format_fermi_markdown(res: dict[str, Any]) -> str:
     return "\n".join(lines)
 
 
+def _eval_fta_node(
+    node: dict[str, Any],
+    all_or_path: bool,
+    dugumler: list[dict[str, Any]],
+    spof_list: list[str],
+    derinlik: int = 0,
+) -> float:
+    """FTA ağacını özyinelemeli olarak hesaplar ve SPOF yapraklarını toplar."""
+    ad = str(node.get("ad", "")).strip()
+    if not ad:
+        raise ValueError("Her FTA düğümünün 'ad' alanı dolu olmalıdır.")
+
+    cocuklar = node.get("cocuklar")
+    if cocuklar is None:
+        if "olasilik" not in node:
+            raise ValueError(f"Temel olay '{ad}' için 'olasilik' alanı zorunludur.")
+        p = float(node["olasilik"])
+        if not (0.0 <= p <= 1.0):
+            raise ValueError(f"'{ad}' olasılığı 0 ile 1 arasında olmalıdır.")
+        spof_mi = all_or_path and p > 0.0
+        if spof_mi:
+            spof_list.append(ad)
+        dugumler.append(
+            {
+                "ad": ad,
+                "tur": "Temel Olay",
+                "olasilik": p,
+                "derinlik": derinlik,
+                "spof": spof_mi,
+            }
+        )
+        return p
+
+    if not isinstance(cocuklar, list) or not cocuklar:
+        raise ValueError(f"'{ad}' kapı düğümünün 'cocuklar' listesi boş olamaz.")
+
+    kapi_ham = str(node.get("kapi", "")).strip().upper()
+    kapi_map = {"VE": "VE", "AND": "VE", "VEYA": "VEYA", "OR": "VEYA"}
+    if kapi_ham not in kapi_map:
+        raise ValueError(f"'{ad}' için geçersiz kapı türü '{kapi_ham}' (VE veya VEYA olmalı).")
+    kapi = kapi_map[kapi_ham]
+
+    child_or_path = all_or_path and (kapi == "VEYA")
+    alt_olasiliklar = [
+        _eval_fta_node(c, child_or_path, dugumler, spof_list, derinlik + 1)
+        for c in cocuklar
+    ]
+
+    if kapi == "VE":
+        prob = math.prod(alt_olasiliklar)
+    else:
+        prob = 1.0 - math.prod(1.0 - p for p in alt_olasiliklar)
+
+    dugumler.append(
+        {
+            "ad": ad,
+            "tur": f"Kapı ({kapi})",
+            "olasilik": prob,
+            "derinlik": derinlik,
+            "spof": False,
+        }
+    )
+    return prob
+
+
+def calculate_fta(data: dict[str, Any]) -> dict[str, Any]:
+    """Hata Ağacı Analizi (FTA) tepe olay olasılığını ve SPOF adaylarını hesaplar."""
+    agac = data.get("agac") if "agac" in data else data
+    if not isinstance(agac, dict):
+        raise ValueError("FTA verisi bir ağaç nesnesi içermelidir.")
+
+    dugumler: list[dict[str, Any]] = []
+    spof_list: list[str] = []
+    tepe_olasilik = _eval_fta_node(agac, True, dugumler, spof_list, 0)
+    # Üstten alta okunaklı sıra için ters çevir yerine derinlik/pre-order koru
+    dugumler_sirali = sorted(dugumler, key=lambda x: x["derinlik"])
+
+    return {
+        "baslik": str(data.get("baslik", agac.get("ad", "Hata Ağacı Analizi"))),
+        "tepe_olay": str(agac.get("ad", "Tepe Olay")),
+        "tepe_olasilik": tepe_olasilik,
+        "dugumler": dugumler_sirali,
+        "spof_list": spof_list,
+    }
+
+
+def format_fta_markdown(res: dict[str, Any]) -> str:
+    """FTA analizini Markdown rapora dönüştürür."""
+    lines = [
+        f"## {res['baslik']}",
+        "",
+        f"- **Tepe Olay:** {res['tepe_olay']}",
+        f"- **Hesaplanan Tepe Olay Olasılığı:** **`{res['tepe_olasilik']:.6f}` (`%{res['tepe_olasilik'] * 100:.4f}`)**",
+        "",
+        "| Seviye | Düğüm | Tür | Olasılık | SPOF Riski |",
+        "| :---: | :--- | :--- | :---: | :---: |",
+    ]
+    for d in res["dugumler"]:
+        spof_etiket = "EVET" if d["spof"] else "-"
+        lines.append(
+            f"| {d['derinlik']} | {d['ad']} | {d['tur']} | {d['olasilik']:.6f} | {spof_etiket} |"
+        )
+    if res["spof_list"]:
+        lines.extend(
+            [
+                "",
+                "> **Tek Hata Noktası (SPOF) Uyarısı:** "
+                + ", ".join(f"`{s}`" for s in res["spof_list"])
+                + " — bu olaylar tek başına tepe olayı tetikleyebilir; `VE` kapısı (yedekleme/koruma) ekleyin.",
+            ]
+        )
+    return "\n".join(lines)
+
+
+def calculate_pareto(data: Any) -> dict[str, Any]:
+    """Pareto (80/20) kümülatif etki analizini hesaplar."""
+    if isinstance(data, dict):
+        items = data.get("kalemler")
+        baslik = str(data.get("baslik", "Pareto (80/20) Etki Analizi"))
+        esik = float(data.get("esik_yuzde", 80.0))
+    else:
+        items = data
+        baslik = "Pareto (80/20) Etki Analizi"
+        esik = 80.0
+
+    if not isinstance(items, list) or not items:
+        raise ValueError("Pareto verisi boş olmayan bir 'kalemler' listesi içermelidir.")
+    if not (0.0 < esik <= 100.0):
+        raise ValueError("'esik_yuzde' 0 ile 100 arasında olmalıdır.")
+
+    parsed: list[tuple[str, float]] = []
+    for item in items:
+        ad = str(item.get("ad", "")).strip()
+        if not ad:
+            raise ValueError("Her Pareto kaleminin 'ad' alanı dolu olmalıdır.")
+        deger = float(item["deger"])
+        if deger < 0:
+            raise ValueError(f"Değer negatif olamaz: {ad}")
+        parsed.append((ad, deger))
+
+    toplam = sum(v for _, v in parsed)
+    if toplam <= 0:
+        raise ValueError("Pareto kalemlerinin toplam değeri sıfırdan büyük olmalıdır.")
+
+    parsed.sort(key=lambda x: x[1], reverse=True)
+
+    satirlar: list[dict[str, Any]] = []
+    kumulatif = 0.0
+    esik_gecildi = False
+    for ad, deger in parsed:
+        pay = (deger / toplam) * 100.0
+        kritik = not esik_gecildi
+        kumulatif += pay
+        if kumulatif >= esik - 1e-9:
+            esik_gecildi = True
+        satirlar.append(
+            {
+                "ad": ad,
+                "deger": deger,
+                "pay_yuzde": round(pay, 2),
+                "kumulatif_yuzde": round(min(kumulatif, 100.0), 2),
+                "kritik_mi": kritik,
+            }
+        )
+
+    kritik_sayisi = sum(1 for s in satirlar if s["kritik_mi"])
+    return {
+        "baslik": baslik,
+        "toplam": toplam,
+        "esik_yuzde": esik,
+        "kritik_sayisi": kritik_sayisi,
+        "toplam_kalem": len(satirlar),
+        "satirlar": satirlar,
+    }
+
+
+def format_pareto_markdown(res: dict[str, Any]) -> str:
+    """Pareto sonucunu Markdown tablosu olarak biçimlendirir."""
+    lines = [
+        f"## {res['baslik']}",
+        "",
+        "| Sıra | Neden / Kalem | Değer | Pay (%) | Kümülatif (%) | Öncelik |",
+        "| :---: | :--- | :---: | :---: | :---: | :--- |",
+    ]
+    for idx, s in enumerate(res["satirlar"], start=1):
+        etiket = "Kritik (%80 Dilimi)" if s["kritik_mi"] else "İkincil"
+        lines.append(
+            f"| {idx} | {s['ad']} | {s['deger']:g} | %{s['pay_yuzde']:.2f} | "
+            f"%{s['kumulatif_yuzde']:.2f} | {etiket} |"
+        )
+    lines.extend(
+        [
+            "",
+            f"**Özet:** Toplam `{res['toplam_kalem']}` nedenden **`{res['kritik_sayisi']}`** tanesi "
+            f"(oran: `%{res['kritik_sayisi'] / res['toplam_kalem'] * 100:.1f}`) "
+            f"etkinin `%{res['esik_yuzde']:g}` eşiğine ulaşan kritik çekirdeği oluşturuyor.",
+        ]
+    )
+    return "\n".join(lines)
+
+
 def generate_template(tip: str, baslik: str, tarih: str | None = None) -> str:
     """Seçilen tip için tarih damgalı Markdown şablonu üretir."""
     gun = tarih or dt.date.today().isoformat()
@@ -550,6 +754,12 @@ def build_parser() -> argparse.ArgumentParser:
     p_fmea = sub.add_parser("fmea", help="FMEA RPN risk analizi hesapla")
     p_fmea.add_argument("dosya", help="FMEA maddelerini içeren JSON dosyası")
 
+    p_fta = sub.add_parser("fta", help="Hata Ağacı Analizi (FTA) tepe olasılığı hesapla")
+    p_fta.add_argument("dosya", help="FTA ağacını içeren JSON dosyası")
+
+    p_pareto = sub.add_parser("pareto", help="Pareto (80/20) kümülatif etki analizi yap")
+    p_pareto.add_argument("dosya", help="Kalem listesini içeren JSON dosyası")
+
     p_fermi = sub.add_parser("fermi", help="Geometrik ortalama ile Fermi tahmini yap")
     p_fermi.add_argument(
         "--carpanlar",
@@ -591,6 +801,16 @@ def main(argv: list[str] | None = None) -> int:
         if args.komut == "fmea":
             data = _read_json(Path(args.dosya))
             print(format_fmea_markdown(calculate_fmea(data)))
+            return 0
+
+        if args.komut == "fta":
+            data = _read_json(Path(args.dosya))
+            print(format_fta_markdown(calculate_fta(data)))
+            return 0
+
+        if args.komut == "pareto":
+            data = _read_json(Path(args.dosya))
+            print(format_pareto_markdown(calculate_pareto(data)))
             return 0
 
         if args.komut == "fermi":

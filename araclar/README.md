@@ -27,14 +27,28 @@ python araclar/spc_cli.py rice araclar/ornekler/rice_ornegi.json
 python araclar/spc_cli.py fmea araclar/ornekler/fmea_ornegi.json
 ```
 
-### 4. Fermi Tahmini (`fermi`)
+### 4. Hata Ağacı Analizi (`fta`)
+`VE` / `VEYA` kapı ağacından tepe olay olasılığını hesaplar ve tek hata noktalarını (SPOF) listeler.
+
+```bash
+python araclar/spc_cli.py fta araclar/ornekler/fta_ornegi.json
+```
+
+### 5. Pareto 80/20 Analizi (`pareto`)
+Nedenleri büyükten küçüğe sıralar, kümülatif yüzdeyi hesaplar ve `%80` eşiğindeki kritik çekirdeği işaretler.
+
+```bash
+python araclar/spc_cli.py pareto araclar/ornekler/pareto_ornegi.json
+```
+
+### 6. Fermi Tahmini (`fermi`)
 Her çarpan için alt-üst sınır geometrik ortalamasını alarak büyüklük mertebesini hesaplar.
 
 ```bash
 python araclar/spc_cli.py fermi --carpanlar "Kullanici:10000:50000,GunlukIstek:5:20,BoyutKB:2:10"
 ```
 
-### 5. Hazır Şablon Üretici (`sablon`)
+### 7. Hazır Şablon Üretici (`sablon`)
 `5-neden`, `postmortem`, `vaka` veya `pre-mortem` şablonunu bugünün tarihiyle üretir:
 
 ```bash
@@ -42,7 +56,7 @@ python araclar/spc_cli.py sablon 5-neden --baslik "Ödeme Servisi Zaman Aşımı
 python araclar/spc_cli.py sablon postmortem --baslik "API Gateway Kesintisi" --cikti rapor.md
 ```
 
-### 6. Depo Doğrulama (`dogrula`)
+### 8. Depo Doğrulama (`dogrula`)
 Tüm `.md` dosyalarının UTF-8 (BOM'suz) olduğunu, zorunlu klasörleri ve tüm göreli Markdown linklerini (`#anchor` dahil) kontrol eder.
 
 ```bash

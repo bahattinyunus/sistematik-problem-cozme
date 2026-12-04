@@ -45,6 +45,11 @@ flowchart TD
 
 > FTA'nın en büyük gücü tam olarak budur: Diyagramı çizerken yanlış kurulan bir güvenlik varsayımını (`VE` sandığımız kapının gerçekte `VEYA` olması gibi) erken aşamada yakalar.
 
+Bu ağacı otomatik hesaplamak ve SPOF adaylarını görmek için CLI kullanabilirsiniz:
+```bash
+python ../araclar/spc_cli.py fta ../araclar/ornekler/fta_ornegi.json
+```
+
 ---
 
 ## Uygulama Adımları

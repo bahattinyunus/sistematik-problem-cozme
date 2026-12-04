@@ -11,6 +11,7 @@ Teori kriz anında tek başına yetmez; zihinsel modeller ve analiz araçları g
 | **Vaka 01** | Dağıtık Yazılım Mimarisi | 5 Neden, Kısıtlar Teorisi, Ağırlıklı Karar Matrisi | Eksik `timeout` + bağlantı havuzu sızıntısı ve retry fırtınası | [Dağıtık Sistem Gecikme Krizi](vaka-01-dagitik-sistem-gecikme-krizi.md) |
 | **Vaka 02** | Otonom Sistemler (AMR) | İlk İlkeler, Ishikawa, Hata Ağacı (FTA) | Tek sensörlü zaman damgası kayması ve senkronizasyon açığı | [Otonom Sistem Sensör Sapması](vaka-02-otonom-sistem-sensor-sapmasi.md) |
 | **Vaka 03** | Organizasyon ve Teslimat | Kısıtlar Teorisi (ToC), İkinci Dereceden Düşünme, RICE | Sınırsız WIP ve kıdemli inceleme darboğazı | [Organizasyonel Teslimat Darboğazı](vaka-03-organizasyonel-teslimat-darbogazi.md) |
+| **Vaka 04** | Güvenlik ve Gözlemlenebilirlik | Pareto, FTA, FMEA, Inversion | Uyarı yorgunluğu (Alert Fatigue) ve pasif koruma | [Güvenlik ve Uyarı Yorgunluğu Krizi](vaka-04-guvenlik-ve-erisim-krizi.md) |
 
 ---
 

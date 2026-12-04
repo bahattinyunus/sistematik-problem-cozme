@@ -131,10 +131,37 @@ class TestSpcCli(unittest.TestCase):
         karar_data = json.loads((ornekler / "karar_ornegi.json").read_text(encoding="utf-8"))
         rice_data = json.loads((ornekler / "rice_ornegi.json").read_text(encoding="utf-8"))
         fmea_data = json.loads((ornekler / "fmea_ornegi.json").read_text(encoding="utf-8"))
+        fta_data = json.loads((ornekler / "fta_ornegi.json").read_text(encoding="utf-8"))
+        pareto_data = json.loads((ornekler / "pareto_ornegi.json").read_text(encoding="utf-8"))
 
         self.assertEqual(spc_cli.calculate_weighted_decision(karar_data)["sonuclar"][0]["ad"], "RabbitMQ")
         self.assertEqual(spc_cli.calculate_rice(rice_data)[0]["skor"], 9000.0)
         self.assertEqual(spc_cli.calculate_fmea(fmea_data)[0]["rpn"], 378)
+        fta_res = spc_cli.calculate_fta(fta_data)
+        self.assertAlmostEqual(fta_res["tepe_olasilik"], 0.0035962, places=6)
+        self.assertIn("Motor Fren Arızası", fta_res["spof_list"])
+        pareto_res = spc_cli.calculate_pareto(pareto_data)
+        self.assertEqual(pareto_res["kritik_sayisi"], 3)
+
+    def test_fta_and_pareto_edge_cases(self) -> None:
+        fta = spc_cli.calculate_fta(
+            {
+                "ad": "Kök",
+                "kapi": "VE",
+                "cocuklar": [
+                    {"ad": "A", "olasilik": 0.1},
+                    {"ad": "B", "olasilik": 0.2},
+                ],
+            }
+        )
+        self.assertAlmostEqual(fta["tepe_olasilik"], 0.02, places=6)
+        self.assertEqual(fta["spof_list"], [])
+
+        with self.assertRaises(ValueError):
+            spc_cli.calculate_fta({"ad": "X", "olasilik": 1.5})
+
+        with self.assertRaises(ValueError):
+            spc_cli.calculate_pareto([{"ad": "A", "deger": -1}])
 
     def test_actual_repository_passes_validation(self) -> None:
         errors = spc_cli.validate_repo(REPO_ROOT)

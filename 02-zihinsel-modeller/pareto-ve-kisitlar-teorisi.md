@@ -18,6 +18,11 @@ Sonuçların yaklaşık `%80`'i, nedenlerin yaklaşık `%20`'sinden kaynaklanır
 2. Nedenleri etki büyüklüğüne göre azalan sırada dizin ve kümülatif yüzdeyi hesaplayın.
 3. İlk `%20`'lik dilimdeki nedenlere odaklanın; geri kalanını şimdilik erteleyin.
 
+CLI ile otomatik Pareto hesaplamak için:
+```bash
+python ../araclar/spc_cli.py pareto ../araclar/ornekler/pareto_ornegi.json
+```
+
 ---
 
 ## Kısıtlar Teorisi: 5 Odaklanma Adımı
