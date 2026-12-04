@@ -48,7 +48,17 @@ Her çarpan için alt-üst sınır geometrik ortalamasını alarak büyüklük m
 python araclar/spc_cli.py fermi --carpanlar "Kullanici:10000:50000,GunlukIstek:5:20,BoyutKB:2:10"
 ```
 
-### 7. Hazır Şablon Üretici (`sablon`)
+### 7. Problem Triyaj ve Metodoloji Önerisi (`triage`)
+Problem alanı (`teknik | otonom | organizasyon | strateji`), aciliyet ve karar geri dönüş zorluğuna göre uygun kök neden, zihinsel model ve karar matrisi paketini önerir.
+
+```bash
+python araclar/spc_cli.py triage --tur teknik --aciliyet yuksek --geri-donus zor
+python araclar/spc_cli.py triage --tur strateji --geri-donus zor --json
+```
+
+> **JSON Çıktısı:** `karar`, `rice`, `fmea`, `fta`, `pareto`, `fermi` ve `triage` komutlarının tamamı `--json` bayrağıyla makine-okunabilir JSON çıktısı verir.
+
+### 8. Hazır Şablon Üretici (`sablon`)
 `5-neden`, `postmortem`, `vaka` veya `pre-mortem` şablonunu bugünün tarihiyle üretir:
 
 ```bash
@@ -56,7 +66,7 @@ python araclar/spc_cli.py sablon 5-neden --baslik "Ödeme Servisi Zaman Aşımı
 python araclar/spc_cli.py sablon postmortem --baslik "API Gateway Kesintisi" --cikti rapor.md
 ```
 
-### 8. Depo Doğrulama (`dogrula`)
+### 9. Depo Doğrulama (`dogrula`)
 Tüm `.md` dosyalarının UTF-8 (BOM'suz) olduğunu, zorunlu klasörleri ve tüm göreli Markdown linklerini (`#anchor` dahil) kontrol eder.
 
 ```bash

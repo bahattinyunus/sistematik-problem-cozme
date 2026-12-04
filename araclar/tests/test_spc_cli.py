@@ -1,3 +1,5 @@
+import contextlib
+import io
 import json
 import sys
 import tempfile
@@ -162,6 +164,46 @@ class TestSpcCli(unittest.TestCase):
 
         with self.assertRaises(ValueError):
             spc_cli.calculate_pareto([{"ad": "A", "deger": -1}])
+
+    def test_triage_recommendations_and_validation(self) -> None:
+        res_high = spc_cli.recommend_triage("teknik", "yuksek", "zor")
+        self.assertIn("Kriz Kontrol Listesi", res_high["ilk_adim"])
+        self.assertIn("Tip 1", res_high["karar_araci"]["ad"])
+
+        res_strat = spc_cli.recommend_triage("strateji", "orta", "kolay")
+        self.assertIn("vaka-05", res_strat["ornek_vaka"])
+        self.assertIn("Tip 2", res_strat["karar_araci"]["ad"])
+
+        with self.assertRaises(ValueError):
+            spc_cli.recommend_triage("bilinmeyen", "orta", "kolay")
+
+    def test_cli_json_output_mode(self) -> None:
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            rc = spc_cli.main(
+                ["triage", "--tur", "strateji", "--geri-donus", "zor", "--json"]
+            )
+        self.assertEqual(rc, 0)
+        parsed = json.loads(buf.getvalue())
+        self.assertEqual(parsed["girdi"]["tur"], "strateji")
+        self.assertIn("Tip 1", parsed["karar_araci"]["ad"])
+
+        karar_path = ARACLAR_DIR / "ornekler" / "karar_ornegi.json"
+        buf2 = io.StringIO()
+        with contextlib.redirect_stdout(buf2):
+            rc2 = spc_cli.main(["karar", str(karar_path), "--json"])
+        self.assertEqual(rc2, 0)
+        parsed2 = json.loads(buf2.getvalue())
+        self.assertEqual(parsed2["sonuclar"][0]["ad"], "RabbitMQ")
+
+    def test_interactive_web_app_exists(self) -> None:
+        index_path = REPO_ROOT / "docs" / "index.html"
+        self.assertTrue(index_path.is_file(), "docs/index.html eksik")
+        html = index_path.read_text(encoding="utf-8")
+        self.assertIn("Ağırlıklı Karar Matrisi", html)
+        self.assertIn("RICE", html)
+        self.assertIn("FMEA", html)
+        self.assertIn("Fermi", html)
 
     def test_actual_repository_passes_validation(self) -> None:
         errors = spc_cli.validate_repo(REPO_ROOT)

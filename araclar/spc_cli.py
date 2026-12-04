@@ -8,6 +8,7 @@ Komutlar:
     fta     Hata Ağacı Analizi (FTA) tepe olay olasılığı ve SPOF tespiti yap
     pareto  Pareto (80/20) kümülatif etki analizi yap
     fermi   Alt-üst sınır geometrik ortalamasıyla Fermi tahmini üret
+    triage  Problem türü ve aciliyetine göre en uygun metodoloji paketini öner
     sablon  5 Neden, Postmortem, Vaka veya Pre-Mortem Markdown şablonu üret
     dogrula Depodaki UTF-8 kodlamasını, zorunlu dosyaları ve Markdown linklerini doğrula
 """
@@ -738,6 +739,87 @@ def validate_repo(root: Path) -> list[str]:
     return errors
 
 
+def recommend_triage(tur: str, aciliyet: str, geri_donus: str) -> dict[str, Any]:
+    """Problem bağlamına göre kök neden, zihinsel model ve karar matrisi paketi önerir."""
+    tur_map: dict[str, dict[str, Any]] = {
+        "teknik": {
+            "kok_neden": ("5 Neden Analizi + Postmortem", "01-kok-neden-analizi/5-neden-analizi.md"),
+            "zihinsel_model": ("Ockham'ın Usturası + Pareto/ToC", "02-zihinsel-modeller/ockhamin-usturasi-ve-hanlon.md"),
+            "ornek_vaka": "04-vaka-analizleri/vaka-01-dagitik-sistem-gecikme-krizi.md",
+        },
+        "otonom": {
+            "kok_neden": ("Hata Ağacı (FTA) + Ishikawa", "01-kok-neden-analizi/hata-agaci-analizi-fta.md"),
+            "zihinsel_model": ("İlk İlkeler (First Principles)", "02-zihinsel-modeller/ilk-ilkeler-first-principles.md"),
+            "ornek_vaka": "04-vaka-analizleri/vaka-02-otonom-sistem-sensor-sapmasi.md",
+        },
+        "organizasyon": {
+            "kok_neden": ("Balık Kılçığı (Ishikawa)", "01-kok-neden-analizi/balik-kilcigi-ishikawa.md"),
+            "zihinsel_model": ("Kısıtlar Teorisi (ToC) + İkinci Dereceden Düşünme", "02-zihinsel-modeller/pareto-ve-kisitlar-teorisi.md"),
+            "ornek_vaka": "04-vaka-analizleri/vaka-03-organizasyonel-teslimat-darbogazi.md",
+        },
+        "strateji": {
+            "kok_neden": ("Pre-Mortem (Ön-Otopsi)", "02-zihinsel-modeller/tersine-muhendislik-inversion.md"),
+            "zihinsel_model": ("İkinci Dereceden Düşünme + Fermi Tahmini", "02-zihinsel-modeller/ikinci-dereceden-dusunme-ve-fermi.md"),
+            "ornek_vaka": "04-vaka-analizleri/vaka-05-maliyet-patlamasi-ve-ilk-ilkeler.md",
+        },
+    }
+    if tur not in tur_map:
+        raise ValueError(f"Geçersiz problem türü: {tur}")
+    if aciliyet not in ("yuksek", "orta", "dusuk"):
+        raise ValueError(f"Geçersiz aciliyet seviyesi: {aciliyet}")
+    if geri_donus not in ("zor", "kolay"):
+        raise ValueError(f"Geçersiz geri dönüş değeri: {geri_donus}")
+
+    secim = tur_map[tur]
+    if geri_donus == "zor":
+        karar_araci = (
+            "Tip 1 Karar: Ağırlıklı Karar Matrisi (MCDA) + FMEA Risk Analizi",
+            "03-karar-matrisleri/agirlikli-karar-matrisi.md",
+        )
+    else:
+        karar_araci = (
+            "Tip 2 Karar: Etki/Efor & RICE Skorlaması + Hızlı Prototip",
+            "03-karar-matrisleri/etki-efor-matrisi.md",
+        )
+
+    ilk_adim = (
+        "Önce 4 Fazlı Kriz Kontrol Listesi ile kanamayı durdur ve kanıtları koru "
+        "(03-karar-matrisleri/kriz-ani-kontrol-listesi.md)."
+        if aciliyet == "yuksek"
+        else "Önce Bilişsel Önyargı taramasını yap ve en az 3 gerçek alternatif üret "
+        "(02-zihinsel-modeller/bilissel-onyargilar-rehberi.md)."
+    )
+
+    return {
+        "girdi": {"tur": tur, "aciliyet": aciliyet, "geri_donus": geri_donus},
+        "ilk_adim": ilk_adim,
+        "kok_neden": {"ad": secim["kok_neden"][0], "dokuman": secim["kok_neden"][1]},
+        "zihinsel_model": {"ad": secim["zihinsel_model"][0], "dokuman": secim["zihinsel_model"][1]},
+        "karar_araci": {"ad": karar_araci[0], "dokuman": karar_araci[1]},
+        "ornek_vaka": secim["ornek_vaka"],
+    }
+
+
+def format_triage_markdown(res: dict[str, Any]) -> str:
+    """Triyaj önerisini Markdown rehbere dönüştürür."""
+    g = res["girdi"]
+    return "\n".join(
+        [
+            "## Problem Triyaj ve Metodoloji Önerisi",
+            "",
+            f"- **Profil:** Tür=`{g['tur']}` · Aciliyet=`{g['aciliyet']}` · Geri Dönüş=`{g['geri_donus']}`",
+            f"- **İlk Adım:** {res['ilk_adim']}",
+            "",
+            "| Katman | Önerilen Araç | Depo Dokümanı |",
+            "| :--- | :--- | :--- |",
+            f"| Kök Neden | {res['kok_neden']['ad']} | `{res['kok_neden']['dokuman']}` |",
+            f"| Zihinsel Model | {res['zihinsel_model']['ad']} | `{res['zihinsel_model']['dokuman']}` |",
+            f"| Karar Çerçevesi | {res['karar_araci']['ad']} | `{res['karar_araci']['dokuman']}` |",
+            f"| İlgili Vaka | Uçtan Uca Örnek | `{res['ornek_vaka']}` |",
+        ]
+    )
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="spc_cli.py",
@@ -747,18 +829,23 @@ def build_parser() -> argparse.ArgumentParser:
 
     p_karar = sub.add_parser("karar", help="Ağırlıklı karar matrisi hesapla")
     p_karar.add_argument("dosya", help="Karar kriter ve seçeneklerini içeren JSON dosyası")
+    p_karar.add_argument("--json", action="store_true", dest="as_json", help="JSON çıktısı ver")
 
     p_rice = sub.add_parser("rice", help="RICE önceliklendirme skoru hesapla")
     p_rice.add_argument("dosya", help="Girişim listesini içeren JSON dosyası")
+    p_rice.add_argument("--json", action="store_true", dest="as_json", help="JSON çıktısı ver")
 
     p_fmea = sub.add_parser("fmea", help="FMEA RPN risk analizi hesapla")
     p_fmea.add_argument("dosya", help="FMEA maddelerini içeren JSON dosyası")
+    p_fmea.add_argument("--json", action="store_true", dest="as_json", help="JSON çıktısı ver")
 
     p_fta = sub.add_parser("fta", help="Hata Ağacı Analizi (FTA) tepe olasılığı hesapla")
     p_fta.add_argument("dosya", help="FTA ağacını içeren JSON dosyası")
+    p_fta.add_argument("--json", action="store_true", dest="as_json", help="JSON çıktısı ver")
 
     p_pareto = sub.add_parser("pareto", help="Pareto (80/20) kümülatif etki analizi yap")
     p_pareto.add_argument("dosya", help="Kalem listesini içeren JSON dosyası")
+    p_pareto.add_argument("--json", action="store_true", dest="as_json", help="JSON çıktısı ver")
 
     p_fermi = sub.add_parser("fermi", help="Geometrik ortalama ile Fermi tahmini yap")
     p_fermi.add_argument(
@@ -766,6 +853,29 @@ def build_parser() -> argparse.ArgumentParser:
         required=True,
         help="Virgülle ayrılmış 'isim:alt:ust' listesi",
     )
+    p_fermi.add_argument("--json", action="store_true", dest="as_json", help="JSON çıktısı ver")
+
+    p_triage = sub.add_parser("triage", help="Problem profiline göre metodoloji paketi öner")
+    p_triage.add_argument(
+        "--tur",
+        choices=["teknik", "otonom", "organizasyon", "strateji"],
+        required=True,
+        help="Problem alanı",
+    )
+    p_triage.add_argument(
+        "--aciliyet",
+        choices=["yuksek", "orta", "dusuk"],
+        default="orta",
+        help="Aciliyet seviyesi (varsayılan: orta)",
+    )
+    p_triage.add_argument(
+        "--geri-donus",
+        choices=["zor", "kolay"],
+        default="kolay",
+        dest="geri_donus",
+        help="Kararın geri döndürülebilirliği (varsayılan: kolay)",
+    )
+    p_triage.add_argument("--json", action="store_true", dest="as_json", help="JSON çıktısı ver")
 
     p_sablon = sub.add_parser("sablon", help="Markdown analiz/vaka şablonu üret")
     p_sablon.add_argument(
@@ -782,6 +892,13 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
+def _emit(result: Any, markdown_fn: Any, as_json: bool) -> None:
+    if as_json:
+        print(json.dumps(result, ensure_ascii=False, indent=2))
+    else:
+        print(markdown_fn(result))
+
+
 def main(argv: list[str] | None = None) -> int:
     _configure_stdio()
     parser = build_parser()
@@ -790,31 +907,39 @@ def main(argv: list[str] | None = None) -> int:
     try:
         if args.komut == "karar":
             data = _read_json(Path(args.dosya))
-            print(format_decision_markdown(calculate_weighted_decision(data)))
+            _emit(calculate_weighted_decision(data), format_decision_markdown, args.as_json)
             return 0
 
         if args.komut == "rice":
             data = _read_json(Path(args.dosya))
-            print(format_rice_markdown(calculate_rice(data)))
+            _emit(calculate_rice(data), format_rice_markdown, args.as_json)
             return 0
 
         if args.komut == "fmea":
             data = _read_json(Path(args.dosya))
-            print(format_fmea_markdown(calculate_fmea(data)))
+            _emit(calculate_fmea(data), format_fmea_markdown, args.as_json)
             return 0
 
         if args.komut == "fta":
             data = _read_json(Path(args.dosya))
-            print(format_fta_markdown(calculate_fta(data)))
+            _emit(calculate_fta(data), format_fta_markdown, args.as_json)
             return 0
 
         if args.komut == "pareto":
             data = _read_json(Path(args.dosya))
-            print(format_pareto_markdown(calculate_pareto(data)))
+            _emit(calculate_pareto(data), format_pareto_markdown, args.as_json)
             return 0
 
         if args.komut == "fermi":
-            print(format_fermi_markdown(calculate_fermi(args.carpanlar)))
+            _emit(calculate_fermi(args.carpanlar), format_fermi_markdown, args.as_json)
+            return 0
+
+        if args.komut == "triage":
+            _emit(
+                recommend_triage(args.tur, args.aciliyet, args.geri_donus),
+                format_triage_markdown,
+                args.as_json,
+            )
             return 0
 
         if args.komut == "sablon":

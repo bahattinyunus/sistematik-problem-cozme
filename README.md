@@ -1,6 +1,6 @@
 # Sistematik Problem Çözme (`sistematik-problem-cozme`)
 
-![Sistematik Problem Çözme Kapak Görseli](gorseller/hero-sistematik-problem-cozme.svg)
+![Sistematik Problem Çözme Kapak Görseli](gorseller/hero-sistematik-problem-cozme.jpg)
 
 [![Doğrulama ve Testler](https://github.com/bahattinyunus/sistematik-problem-cozme/actions/workflows/ci.yml/badge.svg)](https://github.com/bahattinyunus/sistematik-problem-cozme/actions/workflows/ci.yml)
 ![Python 3.12+](https://img.shields.io/badge/Python-3.12%2B-3776AB?logo=python&logoColor=white)
@@ -38,7 +38,7 @@ Bu depo; **yazılım mimarisinde, otonom sistemlerde, organizasyon yönetiminde 
 
 ## 5 Aşamalı Problem Çözme Döngüsü
 
-![5 Aşamalı Problem Çözme Döngüsü](gorseller/5-asamali-dongu.svg)
+![5 Aşamalı Problem Çözme Döngüsü](gorseller/5-asamali-dongu.jpg)
 
 ```mermaid
 flowchart LR
@@ -79,9 +79,10 @@ sistematik-problem-cozme/
 ├── 01-kok-neden-analizi/       # 5 Whys, Balık Kılçığı (Ishikawa), Hata Ağacı (FTA) ve Blameless Postmortem
 ├── 02-zihinsel-modeller/       # First Principles, Inversion, ToC & Pareto, Usturalar, Fermi ve Önyargılar
 ├── 03-karar-matrisleri/        # Eisenhower, Etki/Efor & RICE, Ağırlıklı Karar Matrisi, FMEA ve Kriz Listesi
-├── 04-vaka-analizleri/         # Gerçekçi dağıtık sistem, otonom robotik, teslimat ve güvenlik vakaları
-├── araclar/                    # Sıfır bağımlılıklı Python CLI (karar, rice, fmea, fta, pareto, fermi, sablon, dogrula)
-├── gorseller/                  # README kapak ve süreç döngüsü vektör görselleri (SVG)
+├── 04-vaka-analizleri/         # Gerçekçi dağıtık sistem, otonom robotik, teslimat, güvenlik ve maliyet vakaları
+├── araclar/                    # Sıfır bağımlılıklı Python CLI (karar, rice, fmea, fta, pareto, fermi, triage, sablon, dogrula)
+├── docs/                       # Kurulumsuz interaktif web çalışma masası (GitHub Pages uyumlu HTML/JS)
+├── gorseller/                  # README kapak ve 5 aşamalı süreç döngüsü görselleri
 ├── CONTRIBUTING.md             # Katkı kuralları ve kalite standartları
 └── LICENSE                     # MIT Lisansı
 ```
@@ -96,7 +97,14 @@ sistematik-problem-cozme/
   - [Vaka 02: Otonom Mobil Robotta (AMR) Sensör Sapması ve Acil Duruş](04-vaka-analizleri/vaka-02-otonom-sistem-sensor-sapmasi.md)
   - [Vaka 03: Büyüyen Mühendislik Ekibinde Teslimat Darboğazı](04-vaka-analizleri/vaka-03-organizasyonel-teslimat-darbogazi.md)
   - [Vaka 04: Uyarı Yorgunluğu (Alert Fatigue) ve Güvenlik Olayının Gözden Kaçması](04-vaka-analizleri/vaka-04-guvenlik-ve-erisim-krizi.md)
+  - [Vaka 05: Bulut ve Yapay Zekâ Altyapısında 4 Kat Maliyet Patlaması](04-vaka-analizleri/vaka-05-maliyet-patlamasi-ve-ilk-ilkeler.md)
   - [Yeni Vaka Şablonu](04-vaka-analizleri/vaka-sablonu.md)
+
+---
+
+## İnteraktif Web Çalışma Masası (`docs/`)
+
+Terminal kullanmadan doğrudan tarayıcıda **Ağırlıklı Karar Matrisi, RICE, FMEA (RPN), Fermi Tahmini ve kalıcı 4 Fazlı Kriz Kontrol Listesi** hesaplamaları yapmak için [`docs/index.html`](docs/index.html) uygulamasını açabilir veya [GitHub Pages kurulum rehberiyle](docs/README.md) yayınlayabilirsiniz.
 
 ---
 
@@ -105,28 +113,32 @@ sistematik-problem-cozme/
 Depo herhangi bir dış kütüphane kurulumu gerektirmeyen (saf Python 3 standart kütüphanesi) [`araclar/spc_cli.py`](araclar/spc_cli.py) aracıyla birlikte gelir. Tüm kullanım detayları için [Araçlar Kılavuzuna](araclar/README.md) bakabilirsiniz.
 
 ```bash
-# 1. Ağırlıklı karar matrisi hesapla (hassasiyet uyarısı dahil)
-python araclar/spc_cli.py karar araclar/ornekler/karar_ornegi.json
+# 1. Problem profiline göre metodoloji paketi öner (triage)
+python araclar/spc_cli.py triage --tur teknik --aciliyet yuksek --geri-donus zor
 
-# 2. RICE önceliklendirme tablosu üret
+# 2. Ağırlıklı karar matrisi hesapla (Markdown veya --json)
+python araclar/spc_cli.py karar araclar/ornekler/karar_ornegi.json
+python araclar/spc_cli.py karar araclar/ornekler/karar_ornegi.json --json
+
+# 3. RICE önceliklendirme tablosu üret
 python araclar/spc_cli.py rice araclar/ornekler/rice_ornegi.json
 
-# 3. FMEA Risk Öncelik Sayısı (RPN) hesapla
+# 4. FMEA Risk Öncelik Sayısı (RPN) hesapla
 python araclar/spc_cli.py fmea araclar/ornekler/fmea_ornegi.json
 
-# 4. Hata Ağacı (FTA) tepe olay olasılığı ve SPOF tespiti yap
+# 5. Hata Ağacı (FTA) tepe olay olasılığı ve SPOF tespiti yap
 python araclar/spc_cli.py fta araclar/ornekler/fta_ornegi.json
 
-# 5. Pareto (80/20) kümülatif etki analizi çalıştır
+# 6. Pareto (80/20) kümülatif etki analizi çalıştır
 python araclar/spc_cli.py pareto araclar/ornekler/pareto_ornegi.json
 
-# 6. Fermi büyüklük tahmini yap
+# 7. Fermi büyüklük tahmini yap
 python araclar/spc_cli.py fermi --carpanlar "Kullanici:10000:50000,GunlukIstek:5:20,BoyutKB:2:10"
 
-# 7. Tarih damgalı yeni bir analiz şablonu üret
+# 8. Tarih damgalı yeni bir analiz şablonu üret
 python araclar/spc_cli.py sablon postmortem --baslik "Ödeme API 504 Kesintisi"
 
-# 8. Depo UTF-8 bütünlüğünü, linkleri ve testleri doğrula
+# 9. Depo UTF-8 bütünlüğünü, linkleri ve testleri doğrula
 python araclar/spc_cli.py dogrula
 python -m unittest discover -s araclar/tests -v
 ```

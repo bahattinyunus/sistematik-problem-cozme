@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sistematik Problem Çözme — İnteraktif Çalışma Masası</title>
+  <style>
+    :root {
+      --bg: #0d1117;
+      --card: #161b22;
+      --card-2: #1c222b;
+      --border: #30363d;
+      --text: #e6edf3;
+      --muted: #8b949e;
+      --cyan: #38bdf8;
+      --emerald: #10b981;
+      --amber: #f59e0b;
+      --rose: #f43f5e;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    header {
+      border-bottom: 1px solid var(--border);
+      background: linear-gradient(135deg, #0d1117 0%, #111b2a 100%);
+      padding: 24px 20px;
+    }
+    .container { max-width: 1120px; margin: 0 auto; padding: 0 16px; }
+    h1 { margin: 0 0 6px; font-size: 1.65rem; }
+    .subtitle { margin: 0; color: var(--muted); font-size: 0.95rem; }
+    .tabs {
+      display: flex; flex-wrap: wrap; gap: 8px;
+      margin: 20px 0 16px;
+    }
+    .tab-btn {
+      background: var(--card); color: var(--muted);
+      border: 1px solid var(--border); border-radius: 8px;
+      padding: 10px 16px; cursor: pointer; font-weight: 600;
+      transition: all 0.15s ease;
+    }
+    .tab-btn:hover { color: var(--text); border-color: var(--cyan); }
+    .tab-btn.active {
+      background: #132a3e; color: var(--cyan); border-color: var(--cyan);
+    }
+    .panel { display: none; }
+    .panel.active { display: block; }
+    .card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 12px; padding: 18px; margin-bottom: 16px;
+    }
+    .card h2 { margin: 0 0 8px; font-size: 1.2rem; }
+    .muted { color: var(--muted); font-size: 0.9rem; }
+    table { width: 100%; border-collapse: collapse; margin: 12px 0; }
+    th, td {
+      border-bottom: 1px solid var(--border);
+      padding: 8px 10px; text-align: left; font-size: 0.92rem;
+    }
+    th { color: var(--muted); font-weight: 600; }
+    input, select {
+      background: var(--card-2); color: var(--text);
+      border: 1px solid var(--border); border-radius: 6px;
+      padding: 6px 8px; font-size: 0.9rem; width: 100%;
+    }
+    input[type="number"] { max-width: 105px; }
+    .btn {
+      background: #1f2937; color: var(--text);
+      border: 1px solid var(--border); border-radius: 7px;
+      padding: 8px 14px; cursor: pointer; font-weight: 600; font-size: 0.88rem;
+    }
+    .btn:hover { border-color: var(--cyan); }
+    .btn-primary { background: #0e7490; border-color: var(--cyan); color: #fff; }
+    .btn-danger { background: #3b1221; border-color: var(--rose); color: #fda4af; }
+    .toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 10px; }
+    .badge {
+      display: inline-block; padding: 3px 9px; border-radius: 999px;
+      font-size: 0.78rem; font-weight: 700;
+    }
+    .b-kritik { background: #3b1221; color: #fda4af; border: 1px solid var(--rose); }
+    .b-yuksek { background: #33220a; color: #fcd34d; border: 1px solid var(--amber); }
+    .b-orta { background: #0d293e; color: #7dd3fc; border: 1px solid var(--cyan); }
+    .b-dusuk { background: #0a2e20; color: #6ee7b7; border: 1px solid var(--emerald); }
+    .alert {
+      border-left: 4px solid var(--amber); background: #261b0a;
+      padding: 10px 14px; border-radius: 6px; margin-top: 10px; font-size: 0.9rem;
+    }
+    .alert-ok { border-left-color: var(--emerald); background: #0a2419; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
+    .checklist label {
+      display: flex; gap: 10px; align-items: flex-start;
+      padding: 8px 0; border-bottom: 1px solid #21262d; cursor: pointer; font-size: 0.92rem;
+    }
+    .checklist input[type="checkbox"] { width: auto; margin-top: 3px; }
+    .toast {
+      position: fixed; bottom: 20px; right: 20px;
+      background: #0a2e20; color: #6ee7b7; border: 1px solid var(--emerald);
+      padding: 10px 16px; border-radius: 8px; display: none; font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="container">
+      <h1>Sistematik Problem Çözme — İnteraktif Çalışma Masası</h1>
+      <p class="subtitle">Kurulumsuz · Sıfır Dış Bağımlılık · Karar Matrisi, RICE, FMEA, Fermi ve 4 Fazlı Kriz Listesi</p>
+    </div>
+  </header>
+
+  <main class="container">
+    <nav class="tabs" role="tablist">
+      <button class="tab-btn active" data-tab="mcda">1. Ağırlıklı Karar Matrisi</button>
+      <button class="tab-btn" data-tab="rice">2. RICE Önceliklendirici</button>
+      <button class="tab-btn" data-tab="fmea">3. FMEA Risk (RPN)</button>
+      <button class="tab-btn" data-tab="fermi">4. Fermi &amp; Kriz Kontrol Listesi</button>
+    </nav>
+
+    <!-- SEKME 1: MCDA -->
+    <section id="tab-mcda" class="panel active">
+      <div class="card">
+        <h2>Ağırlıklı Karar Matrisi (MCDA)</h2>
+        <p class="muted">Kriter ağırlıkları otomatik olarak %100'e normalize edilir. İlk iki seçenek arası fark %5 altındaysa hassasiyet uyarısı verilir.</p>
+        <div class="grid-2">
+          <div>
+            <h3>Kriterler ve Ağırlıklar</h3>
+            <table id="mcda-criteria-table">
+              <thead><tr><th>Kriter</th><th>Ağırlık</th><th></th></tr></thead>
+              <tbody></tbody>
+            </table>
+            <button class="btn" onclick="addCriterion()">+ Kriter Ekle</button>
+          </div>
+          <div>
+            <h3>Seçenek Sıralaması</h3>
+            <div id="mcda-results"></div>
+            <div class="toolbar">
+              <button class="btn btn-primary" onclick="copyMcdaMarkdown()">Markdown Kopyala</button>
+              <button class="btn" onclick="addOption()">+ Seçenek Ekle</button>
+            </div>
+          </div>
+        </div>
+        <h3>Seçenek Puanları (1–5)</h3>
+        <div style="overflow-x:auto">
+          <table id="mcda-scores-table"></table>
+        </div>
+      </div>
+    </section>
+
+    <!-- SEKME 2: RICE -->
+    <section id="tab-rice" class="panel">
+      <div class="card">
+        <h2>RICE Önceliklendirme Hesaplayıcı</h2>
+        <p class="muted">Formül: <code>(Erişim × Etki × Güven) / Efor</code> — Güven 0–1 arası (örn. 0.85) girilir.</p>
+        <div style="overflow-x:auto">
+          <table id="rice-table">
+            <thead>
+              <tr><th>Girişim</th><th>Erişim</th><th>Etki</th><th>Güven (0-1)</th><th>Efor</th><th>RICE Skoru</th><th></th></tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <div class="toolbar">
+          <button class="btn" onclick="addRiceRow()">+ Girişim Ekle</button>
+          <button class="btn btn-primary" onclick="copyRiceMarkdown()">Markdown Kopyala</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- SEKME 3: FMEA -->
+    <section id="tab-fmea" class="panel">
+      <div class="card">
+        <h2>FMEA Risk Öncelik Sayısı (RPN)</h2>
+        <p class="muted"><code>RPN = Şiddet (1-10) × Olasılık (1-10) × Tespit Zorluğu (1-10)</code>. 200+ Kritik, 100+ Yüksek, 40+ Orta.</p>
+        <div style="overflow-x:auto">
+          <table id="fmea-table">
+            <thead>
+              <tr><th>Bileşen</th><th>Hata Türü</th><th>Şiddet</th><th>Olasılık</th><th>Tespit</th><th>RPN</th><th>Seviye</th><th></th></tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <div class="toolbar">
+          <button class="btn" onclick="addFmeaRow()">+ Hata Modu Ekle</button>
+          <button class="btn btn-primary" onclick="copyFmeaMarkdown()">Markdown Kopyala</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- SEKME 4: FERMI & KRİZ -->
+    <section id="tab-fermi" class="panel">
+      <div class="grid-2">
+        <div class="card">
+          <h2>Fermi Büyüklük Tahmini</h2>
+          <p class="muted">Alt ve üst sınırların geometrik ortalaması (<code>√(alt × üst)</code>) çarpılarak nokta tahmini üretilir.</p>
+          <table id="fermi-table">
+            <thead><tr><th>Çarpan</th><th>Alt Sınır</th><th>Üst Sınır</th><th>Geometrik Ort.</th><th></th></tr></thead>
+            <tbody></tbody>
+          </table>
+          <div class="toolbar">
+            <button class="btn" onclick="addFermiRow()">+ Çarpan Ekle</button>
+          </div>
+          <div id="fermi-summary" class="alert alert-ok"></div>
+        </div>
+
+        <div class="card checklist">
+          <h2>4 Fazlı Kriz Anı Kontrol Listesi</h2>
+          <p class="muted">İşaretler tarayıcınızda otomatik saklanır.</p>
+          <div id="crisis-list"></div>
+          <div class="toolbar">
+            <button class="btn btn-danger" onclick="resetCrisis()">Listeyi Sıfırla</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast">Panoya kopyalandı!</div>
+
+  <script>
+    // Sekme geçişi
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
+      });
+    });
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.style.display = 'block';
+      setTimeout(() => { t.style.display = 'none'; }, 2000);
+    }
+    function copyText(text) {
+      navigator.clipboard.writeText(text).then(() => showToast('Markdown panoya kopyalandı!'));
+    }
+
+    // --- 1. MCDA ---
+    const mcdaState = {
+      criteria: [
+        { name: 'Operasyonel Sadelik', weight: 30 },
+        { name: 'Yüksek Hacim ve Replay', weight: 25 },
+        { name: 'Düşük Gecikme', weight: 20 },
+        { name: 'Maliyet Verimliliği', weight: 15 },
+        { name: 'Gözlemlenebilirlik', weight: 10 }
+      ],
+      options: [
+        { name: 'RabbitMQ', scores: [4, 3, 5, 4, 4] },
+        { name: 'PostgreSQL Kuyruk', scores: [5, 2, 3, 5, 3] },
+        { name: 'Kafka / Redpanda', scores: [2, 5, 4, 2, 5] }
+      ]
+    };
+
+    function computeMcda() {
+      const totalW = mcdaState.criteria.reduce((s, c) => s + Math.max(0, Number(c.weight) || 0), 0) || 1;
+      return mcdaState.options.map((opt) => {
+        const score = mcdaState.criteria.reduce((acc, c, ci) => {
+          const w = (Math.max(0, Number(c.weight) || 0)) / totalW;
+          return acc + w * (Number(opt.scores[ci]) || 0);
+        }, 0);
+        return { name: opt.name, score };
+      }).sort((a, b) => b.score - a.score);
+    }
+
+    function renderMcda() {
+      const cBody = document.querySelector('#mcda-criteria-table tbody');
+      cBody.innerHTML = '';
+      mcdaState.criteria.forEach((c, idx) => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `<td><input value="${c.name}" oninput="mcdaState.criteria[${idx}].name=this.value; renderMcdaScoresAndResults()"></td>
+          <td><input type="number" min="1" value="${c.weight}" oninput="mcdaState.criteria[${idx}].weight=Number(this.value); renderMcdaScoresAndResults()"></td>
+          <td><button class="btn btn-danger" onclick="removeCriterion(${idx})">Sil</button></td>`;
+        cBody.appendChild(tr);
+      });
+      renderMcdaScoresAndResults();
+    }
+
+    function renderMcdaScoresAndResults() {
+      const sTable = document.getElementById('mcda-scores-table');
+      let html = '<thead><tr><th>Seçenek</th>';
+      mcdaState.criteria.forEach(c => { html += `<th>${c.name}</th>`; });
+      html += '<th></th></tr></thead><tbody>';
+      mcdaState.options.forEach((opt, oi) => {
+        html += `<tr><td><input value="${opt.name}" oninput="mcdaState.options[${oi}].name=this.value; renderMcdaResults()"></td>`;
+        mcdaState.criteria.forEach((_, ci) => {
+          const val = opt.scores[ci] ?? 3;
+          html += `<td><input type="number" min="0" max="10" step="0.5" value="${val}" oninput="mcdaState.options[${oi}].scores[${ci}]=Number(this.value); renderMcdaResults()"></td>`;
+        });
+        html += `<td><button class="btn btn-danger" onclick="removeOption(${oi})">Sil</button></td></tr>`;
+      });
+      sTable.innerHTML = html + '</tbody>';
+      renderMcdaResults();
+    }
+
+    function renderMcdaResults() {
+      const ranked = computeMcda();
+      let html = '<table><thead><tr><th>Sıra</th><th>Seçenek</th><th>Skor</th></tr></thead><tbody>';
+      ranked.forEach((r, i) => {
+        html += `<tr><td>${i + 1}</td><td>${r.name}</td><td><strong>${r.score.toFixed(2)}</strong></td></tr>`;
+      });
+      html += '</tbody></table>';
+      if (ranked.length >= 2 && ranked[0].score > 0) {
+        const diff = ranked[0].score - ranked[1].score;
+        const pct = (diff / ranked[0].score) * 100;
+        const cls = pct < 5 ? 'alert' : 'alert alert-ok';
+        const note = pct < 5 ? ' (Hassasiyet Uyarısı: %5 altında, ağırlıkları ±%20 test edin!)' : '';
+        html += `<div class="${cls}">1. ile 2. seçenek farkı: <strong>${diff.toFixed(2)}</strong> (%${pct.toFixed(2)})${note}</div>`;
+      }
+      document.getElementById('mcda-results').innerHTML = html;
+    }
+
+    function addCriterion() {
+      mcdaState.criteria.push({ name: 'Yeni Kriter', weight: 10 });
+      mcdaState.options.forEach(o => o.scores.push(3));
+      renderMcda();
+    }
+    function removeCriterion(i) {
+      if (mcdaState.criteria.length <= 1) return;
+      mcdaState.criteria.splice(i, 1);
+      mcdaState.options.forEach(o => o.scores.splice(i, 1));
+      renderMcda();
+    }
+    function addOption() {
+      mcdaState.options.push({ name: 'Yeni Seçenek', scores: mcdaState.criteria.map(() => 3) });
+      renderMcdaScoresAndResults();
+    }
+    function removeOption(i) {
+      if (mcdaState.options.length <= 1) return;
+      mcdaState.options.splice(i, 1);
+      renderMcdaScoresAndResults();
+    }
+    function copyMcdaMarkdown() {
+      const ranked = computeMcda();
+      const lines = ['| Sıra | Seçenek | Ağırlıklı Skor |', '| :---: | :--- | :---: |'];
+      ranked.forEach((r, i) => lines.push(`| ${i + 1} | ${r.name} | ${r.score.toFixed(2)} |`));
+      copyText(lines.join('\n'));
+    }
+
+    // --- 2. RICE ---
+    const riceRows = [
+      { name: 'SQL Sorgu İndeksleme & N+1 Temizliği', reach: 5000, impact: 2, confidence: 0.9, effort: 1 },
+      { name: 'Otomatik Canary Geri Alma', reach: 1200, impact: 3, confidence: 0.85, effort: 2 },
+      { name: 'Eski Yönetim Panelini Yeniden Yazma', reach: 150, impact: 1, confidence: 0.6, effort: 8 }
+    ];
+    function riceScore(r) {
+      return r.effort > 0 ? (r.reach * r.impact * r.confidence) / r.effort : 0;
+    }
+    function renderRice() {
+      const tbody = document.querySelector('#rice-table tbody');
+      tbody.innerHTML = '';
+      riceRows.forEach((r, idx) => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `<td><input value="${r.name}" oninput="riceRows[${idx}].name=this.value"></td>
+          <td><input type="number" min="0" value="${r.reach}" oninput="riceRows[${idx}].reach=Number(this.value); renderRice()"></td>
+          <td><input type="number" min="0.25" step="0.25" value="${r.impact}" oninput="riceRows[${idx}].impact=Number(this.value); renderRice()"></td>
+          <td><input type="number" min="0.1" max="1" step="0.05" value="${r.confidence}" oninput="riceRows[${idx}].confidence=Number(this.value); renderRice()"></td>
+          <td><input type="number" min="0.25" step="0.25" value="${r.effort}" oninput="riceRows[${idx}].effort=Number(this.value); renderRice()"></td>
+          <td><strong>${riceScore(r).toFixed(2)}</strong></td>
+          <td><button class="btn btn-danger" onclick="riceRows.splice(${idx},1); renderRice()">Sil</button></td>`;
+        tbody.appendChild(tr);
+      });
+    }
+    function addRiceRow() {
+      riceRows.push({ name: 'Yeni Girişim', reach: 500, impact: 1, confidence: 0.8, effort: 2 });
+      renderRice();
+    }
+    function copyRiceMarkdown() {
+      const sorted = [...riceRows].sort((a, b) => riceScore(b) - riceScore(a));
+      const lines = ['| Sıra | Girişim | Erişim | Etki | Güven | Efor | RICE |', '| :---: | :--- | :---: | :---: | :---: | :---: | :---: |'];
+      sorted.forEach((r, i) => lines.push(`| ${i + 1} | ${r.name} | ${r.reach} | ${r.impact} | ${r.confidence} | ${r.effort} | **${riceScore(r).toFixed(2)}** |`));
+      copyText(lines.join('\n'));
+    }
+
+    // --- 3. FMEA ---
+    const fmeaRows = [
+      { comp: 'Ödeme Ağ Geçidi', mode: 'Timeout olmadan senkron bekleme', s: 9, o: 6, d: 7 },
+      { comp: 'Veritabanı Göçü', mode: 'Kilitli ALTER TABLE', s: 8, o: 5, d: 4 },
+      { comp: 'Önbellek (Redis)', mode: 'Toplu TTL Bitişi', s: 7, o: 4, d: 5 }
+    ];
+    function fmeaLevel(rpn) {
+      if (rpn >= 200) return ['Kritik', 'b-kritik'];
+      if (rpn >= 100) return ['Yüksek', 'b-yuksek'];
+      if (rpn >= 40) return ['Orta', 'b-orta'];
+      return ['Düşük', 'b-dusuk'];
+    }
+    function renderFmea() {
+      const tbody = document.querySelector('#fmea-table tbody');
+      tbody.innerHTML = '';
+      fmeaRows.forEach((r, idx) => {
+        const rpn = (r.s || 1) * (r.o || 1) * (r.d || 1);
+        const [lbl, cls] = fmeaLevel(rpn);
+        const sWarn = r.s >= 9 ? ' <span class="badge b-kritik">S&ge;9</span>' : '';
+        const tr = document.createElement('tr');
+        tr.innerHTML = `<td><input value="${r.comp}" oninput="fmeaRows[${idx}].comp=this.value"></td>
+          <td><input value="${r.mode}" oninput="fmeaRows[${idx}].mode=this.value"></td>
+          <td><input type="number" min="1" max="10" value="${r.s}" oninput="fmeaRows[${idx}].s=Math.min(10,Math.max(1,Number(this.value))); renderFmea()"></td>
+          <td><input type="number" min="1" max="10" value="${r.o}" oninput="fmeaRows[${idx}].o=Math.min(10,Math.max(1,Number(this.value))); renderFmea()"></td>
+          <td><input type="number" min="1" max="10" value="${r.d}" oninput="fmeaRows[${idx}].d=Math.min(10,Math.max(1,Number(this.value))); renderFmea()"></td>
+          <td><strong>${rpn}</strong></td>
+          <td><span class="badge ${cls}">${lbl}</span>${sWarn}</td>
+          <td><button class="btn btn-danger" onclick="fmeaRows.splice(${idx},1); renderFmea()">Sil</button></td>`;
+        tbody.appendChild(tr);
+      });
+    }
+    function addFmeaRow() {
+      fmeaRows.push({ comp: 'Yeni Bileşen', mode: 'Hata Türü', s: 5, o: 4, d: 4 });
+      renderFmea();
+    }
+    function copyFmeaMarkdown() {
+      const sorted = [...fmeaRows].sort((a, b) => (b.s * b.o * b.d) - (a.s * a.o * a.d));
+      const lines = ['| Bileşen | Hata Türü | S | O | T | RPN | Seviye |', '| :--- | :--- | :---: | :---: | :---: | :---: | :--- |'];
+      sorted.forEach(r => {
+        const rpn = r.s * r.o * r.d;
+        lines.push(`| ${r.comp} | ${r.mode} | ${r.s} | ${r.o} | ${r.d} | **${rpn}** | ${fmeaLevel(rpn)[0]} |`);
+      });
+      copyText(lines.join('\n'));
+    }
+
+    // --- 4. FERMI & KRİZ ---
+    const fermiRows = [
+      { name: 'Günlük Kullanıcı', low: 10000, high: 50000 },
+      { name: 'Kişi Başı İstek', low: 5, high: 20 },
+      { name: 'Yanıt Boyutu (KB)', low: 2, high: 10 }
+    ];
+    function renderFermi() {
+      const tbody = document.querySelector('#fermi-table tbody');
+      tbody.innerHTML = '';
+      let lowP = 1, highP = 1, geomP = 1;
+      fermiRows.forEach((r, idx) => {
+        const g = Math.sqrt(Math.max(0.0001, r.low) * Math.max(r.low, r.high));
+        lowP *= r.low; highP *= r.high; geomP *= g;
+        const tr = document.createElement('tr');
+        tr.innerHTML = `<td><input value="${r.name}" oninput="fermiRows[${idx}].name=this.value"></td>
+          <td><input type="number" min="0.01" value="${r.low}" oninput="fermiRows[${idx}].low=Number(this.value); renderFermi()"></td>
+          <td><input type="number" min="0.01" value="${r.high}" oninput="fermiRows[${idx}].high=Number(this.value); renderFermi()"></td>
+          <td>${g.toLocaleString('tr-TR', { maximumFractionDigits: 2 })}</td>
+          <td><button class="btn btn-danger" onclick="fermiRows.splice(${idx},1); renderFermi()">Sil</button></td>`;
+        tbody.appendChild(tr);
+      });
+      document.getElementById('fermi-summary').innerHTML =
+        `Alt Sınır: <code>${lowP.toLocaleString('tr-TR', { maximumFractionDigits: 2 })}</code> · ` +
+        `<strong>Nokta Tahmini: ${geomP.toLocaleString('tr-TR', { maximumFractionDigits: 2 })}</strong> · ` +
+        `Üst Sınır: <code>${highP.toLocaleString('tr-TR', { maximumFractionDigits: 2 })}</code>`;
+    }
+    function addFermiRow() {
+      fermiRows.push({ name: 'Yeni Çarpan', low: 1, high: 10 });
+      renderFermi();
+    }
+
+    const crisisItems = [
+      'Faz 1: Olay Yöneticisi (IC) atandı mı?',
+      'Faz 1: Tepki verdiğim şey asıl problem mi, yan etki mi?',
+      'Faz 1: Yeniden başlatma öncesi log/dump kanıtları korundu mu?',
+      'Faz 2: Etki alanı (Blast Radius) ve son 24 saatteki değişiklikler çıkarıldı mı?',
+      'Faz 2: En basit mekanik nedenler (Ockham testi) elendi mi?',
+      'Faz 3: Güvenli geri alma (rollback) veya feature flag ile kanama durduruldu mu?',
+      'Faz 3: Müdahale yeni bir yan etki (örn. thundering herd) doğuruyor mu?',
+      'Faz 4: 48 saat içinde Suçlamasız Postmortem ve kalıcı önlem aksiyonu açıldı mı?'
+    ];
+    const STORAGE_KEY = 'spc_crisis_checklist_v1';
+    function loadCrisisState() {
+      try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}'); } catch { return {}; }
+    }
+    function renderCrisis() {
+      const state = loadCrisisState();
+      const wrap = document.getElementById('crisis-list');
+      wrap.innerHTML = '';
+      crisisItems.forEach((txt, i) => {
+        const lbl = document.createElement('label');
+        const cb = document.createElement('input');
+        cb.type = 'checkbox';
+        cb.checked = Boolean(state[i]);
+        cb.addEventListener('change', () => {
+          const cur = loadCrisisState();
+          cur[i] = cb.checked;
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(cur));
+        });
+        lbl.appendChild(cb);
+        lbl.appendChild(document.createTextNode(txt));
+        wrap.appendChild(lbl);
+      });
+    }
+    function resetCrisis() {
+      localStorage.removeItem(STORAGE_KEY);
+      renderCrisis();
+    }
+
+    renderMcda();
+    renderRice();
+    renderFmea();
+    renderFermi();
+    renderCrisis();
+  </script>
+</body>
+</html>
