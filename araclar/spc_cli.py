@@ -8,8 +8,10 @@ Komutlar:
     fta     Hata Ağacı Analizi (FTA) tepe olay olasılığı ve SPOF tespiti yap
     pareto  Pareto (80/20) kümülatif etki analizi yap
     fermi   Alt-üst sınır geometrik ortalamasıyla Fermi tahmini üret
+    bayes   Bayesci olasılık güncellemesi ve taban oranı hesabı yap
+    ev      Senaryo olasılıklarıyla Beklenen Değer (Expected Value) hesapla
     triage  Problem türü ve aciliyetine göre en uygun metodoloji paketini öner
-    sablon  5 Neden, Postmortem, Vaka veya Pre-Mortem Markdown şablonu üret
+    sablon  5 Neden, Postmortem, Vaka, Pre-Mortem, ADR veya GameDay şablonu üret
     dogrula Depodaki UTF-8 kodlamasını, zorunlu dosyaları ve Markdown linklerini doğrula
 """
 
@@ -32,7 +34,9 @@ ZORUNLU_DIZINLER = (
     "02-zihinsel-modeller",
     "03-karar-matrisleri",
     "04-vaka-analizleri",
+    "05-sistem-dusuncesi-ve-oyun-kitaplari",
     "araclar",
+    "docs",
     "gorseller",
 )
 
@@ -611,6 +615,27 @@ def generate_template(tip: str, baslik: str, tarih: str | None = None) -> str:
             "| :--- | :--- | :---: | :---: | :--- | :--- |\n"
             "| 1 | ... | ... | ... | ... | ... |\n"
         ),
+        "adr": (
+            f"# ADR-NNN: {baslik}\n\n"
+            f"- **Tarih:** {gun}\n"
+            "- **Durum:** Önerildi / Kabul Edildi\n"
+            "- **Karar Sahibi (DRI):** [İsim / Rol]\n\n"
+            "## 1. Bağlam ve Problem\n...\n\n"
+            "## 2. Alınan Karar\n...\n\n"
+            "## 3. Değerlendirilen Alternatifler\n- **Seçenek A:** ...\n- **Seçenek B:** ...\n\n"
+            "## 4. Sonuçlar ve Ödünleşmeler (Trade-offs)\n- **Olumlu:** ...\n- **Olumsuz:** ...\n\n"
+            "## 5. Yeniden Değerlendirme Eşiği\n...\n"
+        ),
+        "gameday": (
+            f"# GameDay Tatbikat Planı: {baslik}\n\n"
+            f"- **Tarih:** {gun}\n"
+            "- **Ortam ve Kapsam:** Staging / Üretim (%1 Canary)\n"
+            "- **Tatbikat Sorumlusu:** [İsim]\n\n"
+            "## 1. Kararlı Durum (Steady State) Metrikleri\n- ...\n\n"
+            "## 2. Enjekte Edilecek Arıza ve Beklenen Davranış\n- ...\n\n"
+            "## 3. Acil Durdurma (Abort) Kriteri\n- ...\n\n"
+            "## 4. Sonuçlar ve Kalıcı Aksiyonlar\n- [ ] ...\n"
+        ),
     }
     if tip not in sablonlar:
         gecerli = ", ".join(sorted(sablonlar))
@@ -739,6 +764,118 @@ def validate_repo(root: Path) -> list[str]:
     return errors
 
 
+def calculate_bayes(oncelik: float, duyarlilik: float, yanlis_pozitif: float) -> dict[str, Any]:
+    """Bayesci güncelleme P(H|E) ve Bayes faktörünü hesaplar."""
+    for alan, val in (
+        ("oncelik", oncelik),
+        ("duyarlilik", duyarlilik),
+        ("yanlis_pozitif", yanlis_pozitif),
+    ):
+        if not (0.0 <= val <= 1.0):
+            raise ValueError(f"'{alan}' değeri 0 ile 1 arasında olmalıdır.")
+
+    p_kanit = (oncelik * duyarlilik) + ((1.0 - oncelik) * yanlis_pozitif)
+    if p_kanit <= 0.0:
+        raise ValueError("Kanıt olasılığı P(E) sıfır olamaz; duyarlılık veya yanlış pozitif > 0 olmalıdır.")
+
+    sonsal = (oncelik * duyarlilik) / p_kanit
+    bayes_faktoru = (duyarlilik / yanlis_pozitif) if yanlis_pozitif > 0.0 else None
+    artis_katsayisi = (sonsal / oncelik) if oncelik > 0.0 else None
+
+    return {
+        "oncelik": round(oncelik, 6),
+        "duyarlilik": round(duyarlilik, 6),
+        "yanlis_pozitif": round(yanlis_pozitif, 6),
+        "kanit_olasiligi": round(p_kanit, 6),
+        "sonsal": round(sonsal, 6),
+        "bayes_faktoru": round(bayes_faktoru, 4) if bayes_faktoru is not None else None,
+        "artis_katsayisi": round(artis_katsayisi, 2) if artis_katsayisi is not None else None,
+    }
+
+
+def format_bayes_markdown(res: dict[str, Any]) -> str:
+    """Bayesci güncelleme sonucunu Markdown rapora dönüştürür."""
+    bf = f"{res['bayes_faktoru']:.2f}x" if res["bayes_faktoru"] is not None else "Sonsuz (Yanlış pozitif = 0)"
+    return "\n".join(
+        [
+            "## Bayesci Olasılık Güncellemesi",
+            "",
+            "| Metrik | Değer | Yüzde |",
+            "| :--- | :---: | :---: |",
+            f"| Öncelik P(H) (Taban Oranı) | `{res['oncelik']:.4f}` | `%{res['oncelik'] * 100:.2f}` |",
+            f"| Duyarlılık P(E\\|H) | `{res['duyarlilik']:.4f}` | `%{res['duyarlilik'] * 100:.2f}` |",
+            f"| Yanlış Pozitif P(E\\|¬H) | `{res['yanlis_pozitif']:.4f}` | `%{res['yanlis_pozitif'] * 100:.2f}` |",
+            f"| Toplam Kanıt P(E) | `{res['kanit_olasiligi']:.4f}` | `%{res['kanit_olasiligi'] * 100:.2f}` |",
+            f"| **Sonsal P(H\\|E)** | **`{res['sonsal']:.4f}`** | **`%{res['sonsal'] * 100:.2f}`** |",
+            "",
+            f"- **Bayes Faktörü (Likelihood Ratio):** `{bf}`",
+        ]
+    )
+
+
+def calculate_expected_value(data: dict[str, Any]) -> dict[str, Any]:
+    """Senaryo olasılıklarına göre seçeneklerin Beklenen Değerini (EV) hesaplar."""
+    secenekler = data.get("secenekler")
+    if not isinstance(secenekler, list) or not secenekler:
+        raise ValueError("'secenekler' alanı boş olmayan bir liste olmalıdır.")
+
+    sonuclar: list[dict[str, Any]] = []
+    for sec in secenekler:
+        ad = str(sec.get("ad", "")).strip()
+        if not ad:
+            raise ValueError("Her seçeneğin 'ad' alanı dolu olmalıdır.")
+        senaryolar = sec.get("senaryolar")
+        if not isinstance(senaryolar, list) or not senaryolar:
+            raise ValueError(f"'{ad}' için 'senaryolar' boş olamaz.")
+
+        toplam_p = 0.0
+        ev = 0.0
+        degerler: list[float] = []
+        for s in senaryolar:
+            p = float(s["olasilik"])
+            v = float(s["deger"])
+            if not (0.0 <= p <= 1.0):
+                raise ValueError(f"'{ad}' senaryo olasılığı 0–1 arasında olmalıdır.")
+            toplam_p += p
+            ev += p * v
+            degerler.append(v)
+
+        if abs(toplam_p - 1.0) > 1e-3:
+            raise ValueError(
+                f"'{ad}' için senaryo olasılıkları toplamı 1.0 olmalıdır (şu an: {toplam_p:.4f})."
+            )
+
+        sonuclar.append(
+            {
+                "ad": ad,
+                "beklenen_deger": round(ev, 4),
+                "en_kotu": min(degerler),
+                "en_iyi": max(degerler),
+            }
+        )
+
+    sonuclar.sort(key=lambda x: x["beklenen_deger"], reverse=True)
+    return {
+        "baslik": str(data.get("baslik", "Beklenen Değer (EV) Analizi")),
+        "sonuclar": sonuclar,
+    }
+
+
+def format_ev_markdown(res: dict[str, Any]) -> str:
+    """Beklenen Değer analizini Markdown tablosu olarak biçimlendirir."""
+    lines = [
+        f"## {res['baslik']}",
+        "",
+        "| Sıra | Seçenek | Beklenen Değer (EV) | En Kötü Senaryo | En İyi Senaryo |",
+        "| :---: | :--- | :---: | :---: | :---: |",
+    ]
+    for idx, s in enumerate(res["sonuclar"], start=1):
+        lines.append(
+            f"| {idx} | {s['ad']} | **{s['beklenen_deger']:,.2f}** | {s['en_kotu']:,.2f} | {s['en_iyi']:,.2f} |"
+        )
+    return "\n".join(lines)
+
+
 def recommend_triage(tur: str, aciliyet: str, geri_donus: str) -> dict[str, Any]:
     """Problem bağlamına göre kök neden, zihinsel model ve karar matrisi paketi önerir."""
     tur_map: dict[str, dict[str, Any]] = {
@@ -855,6 +992,22 @@ def build_parser() -> argparse.ArgumentParser:
     )
     p_fermi.add_argument("--json", action="store_true", dest="as_json", help="JSON çıktısı ver")
 
+    p_bayes = sub.add_parser("bayes", help="Bayesci olasılık güncellemesi P(H|E) hesapla")
+    p_bayes.add_argument("--oncelik", type=float, required=True, help="Öncelik / Taban oranı P(H) (0-1)")
+    p_bayes.add_argument("--duyarlilik", type=float, required=True, help="Duyarlılık P(E|H) (0-1)")
+    p_bayes.add_argument(
+        "--yanlis-pozitif",
+        type=float,
+        required=True,
+        dest="yanlis_pozitif",
+        help="Yanlış pozitif P(E|¬H) (0-1)",
+    )
+    p_bayes.add_argument("--json", action="store_true", dest="as_json", help="JSON çıktısı ver")
+
+    p_ev = sub.add_parser("ev", help="Senaryo olasılıklarıyla Beklenen Değer (EV) hesapla")
+    p_ev.add_argument("dosya", help="Seçenek ve senaryoları içeren JSON dosyası")
+    p_ev.add_argument("--json", action="store_true", dest="as_json", help="JSON çıktısı ver")
+
     p_triage = sub.add_parser("triage", help="Problem profiline göre metodoloji paketi öner")
     p_triage.add_argument(
         "--tur",
@@ -880,7 +1033,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_sablon = sub.add_parser("sablon", help="Markdown analiz/vaka şablonu üret")
     p_sablon.add_argument(
         "tip",
-        choices=["5-neden", "postmortem", "vaka", "pre-mortem"],
+        choices=["5-neden", "postmortem", "vaka", "pre-mortem", "adr", "gameday"],
         help="Üretilecek şablon türü",
     )
     p_sablon.add_argument("--baslik", required=True, help="Doküman başlığı")
@@ -932,6 +1085,19 @@ def main(argv: list[str] | None = None) -> int:
 
         if args.komut == "fermi":
             _emit(calculate_fermi(args.carpanlar), format_fermi_markdown, args.as_json)
+            return 0
+
+        if args.komut == "bayes":
+            _emit(
+                calculate_bayes(args.oncelik, args.duyarlilik, args.yanlis_pozitif),
+                format_bayes_markdown,
+                args.as_json,
+            )
+            return 0
+
+        if args.komut == "ev":
+            data = _read_json(Path(args.dosya))
+            _emit(calculate_expected_value(data), format_ev_markdown, args.as_json)
             return 0
 
         if args.komut == "triage":

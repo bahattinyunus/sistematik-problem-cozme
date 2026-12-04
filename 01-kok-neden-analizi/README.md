@@ -23,6 +23,7 @@ Kök neden analizi, bir arızanın, kesintinin veya istenmeyen sonucun **görün
 | **5 Neden (5 Whys)** | Tekil, görece doğrusal teknik veya operasyonel hatalarda | Hızlıdır, ekstra araç gerektirmez | Karmaşık çoklu nedenleri tek çizgiye indirgeyebilir | [5 Neden Analizi](5-neden-analizi.md) |
 | **Balık Kılçığı (Ishikawa)** | Çok disiplinli, birden fazla ekibin veya katmanın rol oynadığı sorunlarda | Ekip beyin fırtınasını kategorilere ayırarak yapılandırır | Nedenler arası olasılık/mantık ağırlığını ölçmez | [Balık Kılçığı (Ishikawa)](balik-kilcigi-ishikawa.md) |
 | **Hata Ağacı (FTA)** | Güvenlik-kritik, otonom veya dağıtık sistemlerde | `VE` / `VEYA` kapılarıyla olasılık ve tek hata noktası (SPOF) hesaplar | Kurulumu ve veri toplaması daha uzun sürer | [Hata Ağacı Analizi (FTA)](hata-agaci-analizi-fta.md) |
+| **İsviçre Peyniri Modeli** | Çok katmanlı savunmanın aynı anda delindiği kazalarda | Aktif hatalar ile gizli sistem koşullarını katman bazında ayrıştırır | Nicel olasılık yerine yapısal boşluk taraması yapar | [İsviçre Peyniri Modeli](isvicre-peyniri-modeli.md) |
 | **Suçlamasız Postmortem** | Üretim ortamı kesintileri ve ciddi olaylar sonrasında | Tüm analizi, zaman çizelgesini ve aksiyonları tek raporda birleştirir | Aksiyon takibi yapılmazsa kâğıt üzerinde kalır | [Postmortem Şablonu](postmortem-sablonu.md) |
 
 ---

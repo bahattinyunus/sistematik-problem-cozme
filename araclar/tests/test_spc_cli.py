@@ -100,7 +100,7 @@ class TestSpcCli(unittest.TestCase):
             spc_cli.calculate_fermi("A:100:10")
 
     def test_generate_template_types(self) -> None:
-        for tip in ("5-neden", "postmortem", "vaka", "pre-mortem"):
+        for tip in ("5-neden", "postmortem", "vaka", "pre-mortem", "adr", "gameday"):
             text = spc_cli.generate_template(tip, "Örnek Başlık", tarih="2026-12-03")
             self.assertIn("Örnek Başlık", text)
             self.assertIn("2026-12-03", text)
@@ -204,6 +204,30 @@ class TestSpcCli(unittest.TestCase):
         self.assertIn("RICE", html)
         self.assertIn("FMEA", html)
         self.assertIn("Fermi", html)
+
+    def test_bayes_calculation_and_validation(self) -> None:
+        res = spc_cli.calculate_bayes(0.01, 0.95, 0.05)
+        self.assertAlmostEqual(res["sonsal"], 0.161017, places=4)
+        self.assertAlmostEqual(res["bayes_faktoru"], 19.0, places=2)
+        with self.assertRaises(ValueError):
+            spc_cli.calculate_bayes(1.2, 0.5, 0.1)
+        with self.assertRaises(ValueError):
+            spc_cli.calculate_bayes(0.5, 0.0, 0.0)
+
+    def test_expected_value_and_invalid_probs(self) -> None:
+        ev_path = ARACLAR_DIR / "ornekler" / "ev_ornegi.json"
+        data = json.loads(ev_path.read_text(encoding="utf-8"))
+        res = spc_cli.calculate_expected_value(data)
+        self.assertEqual(res["sonuclar"][0]["ad"], "Seçenek A: Kademeli Önbellek + Devre Kesici")
+        self.assertAlmostEqual(res["sonuclar"][0]["beklenen_deger"], 86.0, places=2)
+        with self.assertRaises(ValueError):
+            spc_cli.calculate_expected_value(
+                {
+                    "secenekler": [
+                        {"ad": "Bozuk", "senaryolar": [{"olasilik": 0.4, "deger": 10}]}
+                    ]
+                }
+            )
 
     def test_actual_repository_passes_validation(self) -> None:
         errors = spc_cli.validate_repo(REPO_ROOT)

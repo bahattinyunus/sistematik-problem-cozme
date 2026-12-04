@@ -1,0 +1,28 @@
+{
+  "baslik": "Mimari İyileştirme Yatırım Seçenekleri — Beklenen Değer (EV)",
+  "secenekler": [
+    {
+      "ad": "Seçenek A: Kademeli Önbellek + Devre Kesici",
+      "senaryolar": [
+        {"ad": "Yüksek Kazanım (Kesintisiz Pik Trafik)", "olasilik": 0.65, "deger": 120},
+        {"ad": "Kısmi İyileşme", "olasilik": 0.25, "deger": 40},
+        {"ad": "Gecikme / Ek Ayar Maliyeti", "olasilik": 0.10, "deger": -20}
+      ]
+    },
+    {
+      "ad": "Seçenek B: Tam Sıfırdan Mikroservis Dönüşümü",
+      "senaryolar": [
+        {"ad": "Başarılı Ölçeklenme", "olasilik": 0.35, "deger": 220},
+        {"ad": "Takvim Uzaması ve Çift Bakım Maliyeti", "olasilik": 0.45, "deger": -40},
+        {"ad": "Geri Dönüş / Kesinti Zararı", "olasilik": 0.20, "deger": -150}
+      ]
+    },
+    {
+      "ad": "Seçenek C: Statükoyu Korumak (Sadece Sunucu Büyütme)",
+      "senaryolar": [
+        {"ad": "Kısa Vadeli İdare", "olasilik": 0.50, "deger": 10},
+        {"ad": "Kampanyada Havuz Tükenmesi Kesintisi", "olasilik": 0.50, "deger": -90}
+      ]
+    }
+  ]
+}

@@ -23,4 +23,5 @@ Kök neden bulunduktan sonra önümüzde genellikle birden fazla çözüm adayı
 | Backlog, ürün özelliği veya iyileştirme sıralaması | **Etki/Efor & RICE Skorlama** | `spc_cli.py rice` | [Etki/Efor & RICE](etki-efor-matrisi.md) |
 | Teknoloji, mimari veya tedarikçi seçimi | **Ağırlıklı Karar Matrisi (MCDA)** | `spc_cli.py karar` | [Ağırlıklı Karar Matrisi](agirlikli-karar-matrisi.md) |
 | Kritik arıza modları ve önleyici risk puanlaması | **5×5 Risk & FMEA (RPN)** | `spc_cli.py fmea` | [Risk Analizi ve FMEA](risk-analizi-ve-fmea.md) |
+| Kararlarda ve olaylarda yetki, onay ve yürütme netliği | **RACI & RAPID Matrisleri** | — | [RACI ve RAPID](raci-ve-rapidi-sorumluluk-matrisi.md) |
 | Canlı kriz anında soğukkanlı müdahale | **4 Fazlı Kriz Kontrol Listesi** | — | [Kriz Anı Kontrol Listesi](kriz-ani-kontrol-listesi.md) |
