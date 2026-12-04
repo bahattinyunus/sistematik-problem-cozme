@@ -1,0 +1,25 @@
+{
+  "girisimler": [
+    {
+      "ad": "SQL Sorgu İndeksleme & N+1 Temizliği",
+      "erisim": 5000,
+      "etki": 2.0,
+      "guven": 0.9,
+      "efor": 1.0
+    },
+    {
+      "ad": "Otomatik Canary Geri Alma (Rollback)",
+      "erisim": 1200,
+      "etki": 3.0,
+      "guven": 0.85,
+      "efor": 2.0
+    },
+    {
+      "ad": "Eski Yönetim Panelini Yeniden Yazma",
+      "erisim": 150,
+      "etki": 1.0,
+      "guven": 0.6,
+      "efor": 8.0
+    }
+  ]
+}

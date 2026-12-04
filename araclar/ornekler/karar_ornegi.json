@@ -1,0 +1,42 @@
+{
+  "baslik": "Mesaj Kuyruğu ve Olay Akışı Altyapısı Seçimi",
+  "kriterler": [
+    {"ad": "Operasyonel Sadelik", "agirlik": 30},
+    {"ad": "Yüksek Hacim ve Replay", "agirlik": 25},
+    {"ad": "Düşük Gecikme ve Yönlendirme", "agirlik": 20},
+    {"ad": "Maliyet Verimliliği", "agirlik": 15},
+    {"ad": "Gözlemlenebilirlik", "agirlik": 10}
+  ],
+  "secenekler": [
+    {
+      "ad": "RabbitMQ",
+      "puanlar": {
+        "Operasyonel Sadelik": 4,
+        "Yüksek Hacim ve Replay": 3,
+        "Düşük Gecikme ve Yönlendirme": 5,
+        "Maliyet Verimliliği": 4,
+        "Gözlemlenebilirlik": 4
+      }
+    },
+    {
+      "ad": "PostgreSQL Tabanlı Kuyruk (SKIP LOCKED)",
+      "puanlar": {
+        "Operasyonel Sadelik": 5,
+        "Yüksek Hacim ve Replay": 2,
+        "Düşük Gecikme ve Yönlendirme": 3,
+        "Maliyet Verimliliği": 5,
+        "Gözlemlenebilirlik": 3
+      }
+    },
+    {
+      "ad": "Kafka / Redpanda",
+      "puanlar": {
+        "Operasyonel Sadelik": 2,
+        "Yüksek Hacim ve Replay": 5,
+        "Düşük Gecikme ve Yönlendirme": 4,
+        "Maliyet Verimliliği": 2,
+        "Gözlemlenebilirlik": 5
+      }
+    }
+  ]
+}

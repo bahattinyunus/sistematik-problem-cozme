@@ -1,0 +1,58 @@
+# Python CLI Araç Seti (`spc_cli.py`)
+
+Bu dizin, karar matrisi, RICE, FMEA, Fermi tahmini, şablon üretimi ve depo bütünlüğü doğrulama işlemlerini **hiçbir dış paket kurulumu gerektirmeden** (yalnızca Python 3 standart kütüphanesi ile) çalıştıran `spc_cli.py` aracını içerir.
+
+---
+
+## Komutlar ve Örnek Kullanımlar
+
+### 1. Ağırlıklı Karar Matrisi (`karar`)
+Kriter ağırlıklarını otomatik normalize eder, seçenekleri puanlar ve ilk iki seçenek arasındaki fark `%5`'ten küçükse hassasiyet uyarısı verir.
+
+```bash
+python araclar/spc_cli.py karar araclar/ornekler/karar_ornegi.json
+```
+
+### 2. RICE Önceliklendirme (`rice`)
+`RICE = (Erişim × Etki × Güven) / Efor` formülüyle girişimleri sıralar.
+
+```bash
+python araclar/spc_cli.py rice araclar/ornekler/rice_ornegi.json
+```
+
+### 3. FMEA Risk Analizi (`fmea`)
+`RPN = Şiddet × Olasılık × Tespit` hesabıyla hata modlarını `Kritik`, `Yüksek`, `Orta`, `Düşük` olarak sınıflandırır.
+
+```bash
+python araclar/spc_cli.py fmea araclar/ornekler/fmea_ornegi.json
+```
+
+### 4. Fermi Tahmini (`fermi`)
+Her çarpan için alt-üst sınır geometrik ortalamasını alarak büyüklük mertebesini hesaplar.
+
+```bash
+python araclar/spc_cli.py fermi --carpanlar "Kullanici:10000:50000,GunlukIstek:5:20,BoyutKB:2:10"
+```
+
+### 5. Hazır Şablon Üretici (`sablon`)
+`5-neden`, `postmortem`, `vaka` veya `pre-mortem` şablonunu bugünün tarihiyle üretir:
+
+```bash
+python araclar/spc_cli.py sablon 5-neden --baslik "Ödeme Servisi Zaman Aşımı"
+python araclar/spc_cli.py sablon postmortem --baslik "API Gateway Kesintisi" --cikti rapor.md
+```
+
+### 6. Depo Doğrulama (`dogrula`)
+Tüm `.md` dosyalarının UTF-8 (BOM'suz) olduğunu, zorunlu klasörleri ve tüm göreli Markdown linklerini (`#anchor` dahil) kontrol eder.
+
+```bash
+python araclar/spc_cli.py dogrula
+```
+
+---
+
+## Testleri Çalıştırma
+
+```bash
+python -m unittest discover -s araclar/tests -v
+```

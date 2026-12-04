@@ -1,0 +1,26 @@
+name: Doğrulama ve Testler
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  dogrula-ve-test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Depoyu indir
+        uses: actions/checkout@v4
+
+      - name: Python 3.12 kur
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Depo bütünlüğünü ve linkleri doğrula
+        run: python araclar/spc_cli.py dogrula
+
+      - name: Birim testlerini çalıştır
+        run: python -m unittest discover -s araclar/tests -v
