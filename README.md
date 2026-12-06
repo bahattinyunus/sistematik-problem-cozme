@@ -328,3 +328,7 @@ Hayır. [`araclar/spc_cli.py`](araclar/spc_cli.py) yalnızca Python 3 standart k
 Yeni vaka analizleri, zihinsel model rehberleri, karar çerçeveleri veya CLI iyileştirmeleri için [Katkıda Bulunma Rehberi](CONTRIBUTING.md)'ni inceleyebilirsiniz. Her Pull Request otomatik olarak [GitHub Actions CI](.github/workflows/ci.yml) üzerinden UTF-8, kırık link ve birim test kontrollerinden geçer.
 
 Bu depo [MIT Lisansı](LICENSE) ile lisanslanmıştır.
+
+<p align="center">
+  <sub>Design by <strong>Arat Dynamics</strong></sub>
+</p>
